@@ -13,8 +13,8 @@ import com.g2rain.mcp.registry.tool.NotificationTicker;
 import com.g2rain.mcp.registry.tool.ToolCallInterceptor;
 import com.g2rain.mcp.registry.tool.ToolHandler;
 import com.g2rain.mcp.registry.tool.ToolRestClients;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.boot.restclient.autoconfigure.RestClientBuilderConfigurer;
 import org.springframework.cloud.client.loadbalancer.LoadBalanced;
 import org.springframework.context.annotation.Bean;
@@ -51,17 +51,8 @@ import java.time.Duration;
  * @since 2026/6/29
  */
 @Configuration
+@EnableConfigurationProperties(McpRegistryProperties.class)
 public class McpRegistryConfiguration {
-
-    @Value("${g2rain.mcp.registry.progress-notification-interval-ms:1}")
-    private long progressNotificationIntervalMs;
-
-    /**
-     * {@code tools/call} 出站读超时（毫秒）；只用于回收挂住的线程与连接，须大于调用方（agent-runtime）的读超时.
-     */
-    @Value("${g2rain.mcp.registry.tool-read-timeout-ms:360000}")
-    private long toolReadTimeoutMs;
-
 
     /**
      * 默认错误模型提供者: 按 HTTP 状态码返回 {@code error + description} 结构.
@@ -110,10 +101,11 @@ public class McpRegistryConfiguration {
     @ConditionalOnMissingBean(ToolRestClients.class)
     ToolRestClients toolRestClients(@LoadBalanced RestClient.Builder lbRestClientBuilder,
                                     RestClientBuilderConfigurer configurer,
-                                    ToolCallInterceptor exchangeInterceptor) {
+                                    ToolCallInterceptor exchangeInterceptor,
+                                    McpRegistryProperties properties) {
         // 只给 tools/call 出站客户端设读超时，不影响应用内其它 RestClient
         JdkClientHttpRequestFactory requestFactory = new JdkClientHttpRequestFactory();
-        requestFactory.setReadTimeout(Duration.ofMillis(toolReadTimeoutMs));
+        requestFactory.setReadTimeout(Duration.ofMillis(properties.getToolReadTimeoutMs()));
         RestClient lb = lbRestClientBuilder.requestFactory(requestFactory).requestInterceptor(exchangeInterceptor).build();
         RestClient direct = configurer.configure(RestClient.builder())
             .requestFactory(requestFactory)
@@ -127,8 +119,8 @@ public class McpRegistryConfiguration {
      */
     @Bean
     @ConditionalOnMissingBean(NotificationTicker.class)
-    NotificationTicker notificationTicker() {
-        return () -> Thread.sleep(progressNotificationIntervalMs);
+    NotificationTicker notificationTicker(McpRegistryProperties properties) {
+        return () -> Thread.sleep(properties.getProgressNotificationIntervalMs());
     }
 
     /**

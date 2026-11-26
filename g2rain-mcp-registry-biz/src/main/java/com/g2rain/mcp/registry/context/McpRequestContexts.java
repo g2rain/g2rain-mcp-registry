@@ -23,7 +23,7 @@ import org.springframework.web.context.request.ServletRequestAttributes;
  * <h2>STREAMABLE 模式（当前默认）</h2>
  * <ul>
  *   <li>{@link #of(McpSyncServerExchange)} — list 场景, 无 CallToolRequest</li>
- *   <li>{@link #of(McpSyncServerExchange, CallToolRequest)} — call 场景</li>
+ *   <li>{@link #of(McpSyncServerExchange, McpSchema.CallToolRequest)} — call 场景</li>
  * </ul>
  *
  * <h2>STATELESS 模式（预留）</h2>

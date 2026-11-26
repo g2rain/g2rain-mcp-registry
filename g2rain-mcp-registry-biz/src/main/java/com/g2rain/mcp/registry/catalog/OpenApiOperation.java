@@ -30,4 +30,5 @@ import io.swagger.v3.oas.models.PathItem;
  * @see com.g2rain.mcp.registry.tool.ToolHandler
  */
 public record OpenApiOperation(String endpoint, String path, PathItem.HttpMethod method, Operation operation) {
+
 }

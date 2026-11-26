@@ -4,7 +4,6 @@ package com.g2rain.mcp.registry.enricher;
 import com.g2rain.common.web.PrincipalContext;
 import com.g2rain.common.web.PrincipalContextHolder;
 import com.g2rain.mcp.registry.context.McpRequestContext;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 
@@ -48,7 +47,6 @@ import java.util.Objects;
  * @see PrincipalContextHolder
  * @since 2026/7/1
  */
-@Slf4j
 @Component
 public class PrincipalContextEnricher implements HttpRequestEnricher {
 

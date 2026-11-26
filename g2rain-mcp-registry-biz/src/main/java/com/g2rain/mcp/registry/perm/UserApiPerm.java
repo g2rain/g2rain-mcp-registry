@@ -87,8 +87,8 @@ public class UserApiPerm extends AbstractMessageStorage<Long, Long, Long> {
                     loaded.put(row.getId(), row.getStatus());
                 }
             }
-            permissions.computeIfAbsent(organId, key -> new ConcurrentHashMap<>())
-                .computeIfAbsent(userId, key -> new ConcurrentHashMap<>())
+            permissions.computeIfAbsent(organId, _ -> new ConcurrentHashMap<>())
+                .computeIfAbsent(userId, _ -> new ConcurrentHashMap<>())
                 .put(applicationId, Map.copyOf(loaded));
             return loaded;
         }
