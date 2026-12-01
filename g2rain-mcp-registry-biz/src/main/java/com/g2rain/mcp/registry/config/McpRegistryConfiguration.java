@@ -13,13 +13,16 @@ import com.g2rain.mcp.registry.tool.NotificationTicker;
 import com.g2rain.mcp.registry.tool.ToolCallInterceptor;
 import com.g2rain.mcp.registry.tool.ToolHandler;
 import com.g2rain.mcp.registry.tool.ToolRestClients;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.boot.restclient.autoconfigure.RestClientBuilderConfigurer;
 import org.springframework.cloud.client.loadbalancer.LoadBalanced;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.web.client.RestClient;
+
+import java.time.Duration;
 
 /**
  * g2rain MCP Registry 可替换扩展点的默认 Bean 装配.
@@ -33,7 +36,7 @@ import org.springframework.web.client.RestClient;
  *   <li>{@link ErrorModelProvider} — 下游 HTTP 网络失败时的错误 JSON 结构（默认 {@link DefaultErrorModelProvider}）</li>
  *   <li>{@link MetricRecorder} — tool/HTTP 调用计数与耗时（默认 {@link NoOpMetricRecorder}, 不输出指标）</li>
  *   <li>{@link ProgressUpdateProvider} — 长耗时 call 的 MCP 进度通知文案（默认 {@link DefaultProgressUpdateProvider}）</li>
- *   <li>{@link ToolRestClients} — {@code tools/call} 出站 HTTP（{@code lb://} 负载均衡 + {@code http(s)://} 直连）</li>
+ *   <li>{@link ToolRestClients} — {@code tools/call} 出站 HTTP（{@code lb://} 负载均衡 + {@code http(s)://} 直连；读超时见 {@code g2rain.mcp.registry.tool-read-timeout-ms}）</li>
  *   <li>{@link NotificationTicker} — 进度通知循环节拍（见 {@code g2rain.mcp.registry.progress-notification-interval-ms}）</li>
  *   <li>{@link ToolHandler} — MCP tool call 下游 HTTP 执行器</li>
  * </ul>
@@ -48,11 +51,8 @@ import org.springframework.web.client.RestClient;
  * @since 2026/6/29
  */
 @Configuration
+@EnableConfigurationProperties(McpRegistryProperties.class)
 public class McpRegistryConfiguration {
-
-    @Value("${g2rain.mcp.registry.progress-notification-interval-ms:1}")
-    private long progressNotificationIntervalMs;
-
 
     /**
      * 默认错误模型提供者: 按 HTTP 状态码返回 {@code error + description} 结构.
@@ -101,9 +101,16 @@ public class McpRegistryConfiguration {
     @ConditionalOnMissingBean(ToolRestClients.class)
     ToolRestClients toolRestClients(@LoadBalanced RestClient.Builder lbRestClientBuilder,
                                     RestClientBuilderConfigurer configurer,
-                                    ToolCallInterceptor exchangeInterceptor) {
-        RestClient lb = lbRestClientBuilder.requestInterceptor(exchangeInterceptor).build();
-        RestClient direct = configurer.configure(RestClient.builder()).requestInterceptor(exchangeInterceptor).build();
+                                    ToolCallInterceptor exchangeInterceptor,
+                                    McpRegistryProperties properties) {
+        // 只给 tools/call 出站客户端设读超时，不影响应用内其它 RestClient
+        JdkClientHttpRequestFactory requestFactory = new JdkClientHttpRequestFactory();
+        requestFactory.setReadTimeout(Duration.ofMillis(properties.getToolReadTimeoutMs()));
+        RestClient lb = lbRestClientBuilder.requestFactory(requestFactory).requestInterceptor(exchangeInterceptor).build();
+        RestClient direct = configurer.configure(RestClient.builder())
+            .requestFactory(requestFactory)
+            .requestInterceptor(exchangeInterceptor)
+            .build();
         return new ToolRestClients(lb, direct);
     }
 
@@ -112,8 +119,8 @@ public class McpRegistryConfiguration {
      */
     @Bean
     @ConditionalOnMissingBean(NotificationTicker.class)
-    NotificationTicker notificationTicker() {
-        return () -> Thread.sleep(progressNotificationIntervalMs);
+    NotificationTicker notificationTicker(McpRegistryProperties properties) {
+        return () -> Thread.sleep(properties.getProgressNotificationIntervalMs());
     }
 
     /**

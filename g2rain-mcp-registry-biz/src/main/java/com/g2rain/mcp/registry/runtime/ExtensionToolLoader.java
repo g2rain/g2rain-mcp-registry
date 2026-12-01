@@ -149,7 +149,7 @@ public class ExtensionToolLoader {
     private void commit(Prepared prepared) {
         toolRegistry.register(prepared.profileId(), prepared.name(), prepared.sourceId(),
             ResourceType.EXTENSION.name(), prepared.operation(), prepared.inputSchema());
-        profileIdsByService.computeIfAbsent(prepared.serviceId(), key -> ConcurrentHashMap.newKeySet())
+        profileIdsByService.computeIfAbsent(prepared.serviceId(), _ -> ConcurrentHashMap.newKeySet())
             .add(prepared.profileId());
     }
 

@@ -21,6 +21,7 @@ import org.jspecify.annotations.Nullable;
 public final class OpenApiJson {
 
     private OpenApiJson() {
+
     }
 
     /**

@@ -36,6 +36,7 @@ import java.util.Locale;
 public final class EndpointStrategy {
 
     private EndpointStrategy() {
+
     }
 
     /**
