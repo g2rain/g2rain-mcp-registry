@@ -62,10 +62,6 @@ g2rain:
       # 须大于 agent-runtime 的 mcp.read-timeout-ms（5 分钟），让调用方先超时并按「结果不确定」处理
       tool-read-timeout-ms: 360000
 
-# g2rain-starter-spring-doc 已经实现, 但是未发版, 暂自行配置
-springdoc:
-  default-flat-param-object: true
-
 management:
   endpoints:
     web:
